@@ -3,6 +3,31 @@
 let
   dotfiles = "${config.home.homeDirectory}/.dotfiles";
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+
+  # dsh 0.2 boots through node-addon-require-builtin, which decodes a V8 accessor out of the
+  # running node binary and fails closed on nixpkgs' Node builds ("x64 sysv getter is not a
+  # recognized this->field accessor"). It does recognize the nodejs.org builds it is tested on.
+  dshNode =
+    let
+      version = "26.4.0";
+      dist = {
+        x86_64-linux = { platform = "linux-x64"; hash = "sha256-XEKG3NW71ayxzMfrDgiL1eseOv+tZx7pNkAE+PakpDE="; };
+        aarch64-darwin = { platform = "darwin-arm64"; hash = "sha256-vvTH51CHwCmDX1Gae6ZA66Uvphf62zqQSYKP87RbV90="; };
+      }.${pkgs.stdenv.hostPlatform.system};
+    in
+    pkgs.stdenv.mkDerivation {
+      pname = "nodejs-official";
+      inherit version;
+      src = pkgs.fetchurl {
+        url = "https://nodejs.org/dist/v${version}/node-v${version}-${dist.platform}.tar.xz";
+        inherit (dist) hash;
+      };
+      nativeBuildInputs = lib.optionals (!isDarwin) [ pkgs.autoPatchelfHook ];
+      buildInputs = lib.optionals (!isDarwin) [ pkgs.stdenv.cc.cc.lib ];
+      # Stripping would invalidate the macOS code signature and alter the bytes the addon decodes.
+      dontStrip = true;
+      installPhase = "install -Dm755 bin/node $out/bin/node";
+    };
 in
 
 {
@@ -54,13 +79,11 @@ in
       # typeset -U path dedupes against the sessionPath entry.
       export PATH="$HOME/.npm-global/bin:$PATH"
 
-      # dsh 0.1.1-rc.2 always mounts cordis-plugin-hmr to watch its patch files,
-      # and that plugin throws unless Node runs with --expose-internals, a flag
-      # Node refuses to read from NODE_OPTIONS. Invoke its entry point directly.
+      # npm's dsh shim runs whatever `node` is on PATH; dsh needs dshNode (see above).
       dsh() {
         local entry="$HOME/.npm-global/lib/node_modules/@deepseek-ai/dsh/lib/bin.js"
         if [[ -f $entry ]]; then
-          node --expose-internals "$entry" "$@"
+          ${dshNode}/bin/node "$entry" "$@"
         else
           command dsh "$@"
         fi

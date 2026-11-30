@@ -261,7 +261,7 @@ WezTerm on Windows is the exception. The config lives in this repo, but WezTerm 
 | `co` | `codex --full-auto` |
 | `agent` | Cursor's agent CLI (`cursor-agent`) |
 | `claude-deepseek` | Claude Code running on DeepSeek's Anthropic-compatible API |
-| `dsh` | DeepSeek's `dsh` CLI, launched with `--expose-internals` to work around a plugin crash in 0.1.1-rc.2 |
+| `dsh` | DeepSeek's `dsh` CLI, run on the official nodejs.org Node binary because its native addon rejects Nix-built Node |
 
 ### Neovim
 

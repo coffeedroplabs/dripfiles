@@ -34,12 +34,20 @@
     onActivation.cleanup = "zap";  # remove anything not listed here
     onActivation.autoUpdate = true;
     onActivation.extraFlags = [ "--force" ];
+    taps = [
+      "leoafarias/fvm"
+    ];
     brews = [
       "herdr"
+      "leoafarias/fvm/fvm" # pins the Flutter SDK per project (.fvmrc)
     ];
     casks = [
       "wezterm"
       "claude-code"
     ];
+    # Builds and signs the Flutter apps for iOS. mas needs the Mac App Store signed in.
+    masApps = {
+      Xcode = 497799835;
+    };
   };
 }

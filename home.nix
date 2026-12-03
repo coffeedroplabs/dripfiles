@@ -53,14 +53,31 @@ in
   ] ++ lib.optionals (!isDarwin) [
     home-manager  # mac uses darwin-rebuild, not the home-manager CLI
     herdr         # mac installs herdr via Homebrew (see configuration.nix)
+    # Flutter apps build for Android here and for iOS on the mac.
+    fvm            # each project pins its Flutter SDK in .fvmrc; nixpkgs has no darwin build, so mac uses Homebrew
+    firebase-tools # `flutterfire configure` and Firebase project setup
   ];
   fonts.fontconfig.enable = true;
   home.sessionVariables.EDITOR = "nvim";
+
+  # Gradle needs JAVA_HOME. The Android SDK is a user install, not androidenv: Gradle downloads
+  # NDKs and build tools into the SDK on demand, which a read-only store path refuses.
+  programs.java = lib.mkIf (!isDarwin) {
+    enable = true;
+    package = pkgs.jdk21;
+  };
+  home.sessionVariables.ANDROID_HOME = lib.mkIf (!isDarwin) "$HOME/Android/Sdk";
 
   # Paths for user-installed tooling outside the Nix store (sourced for every shell).
   home.sessionPath = [
     "$HOME/.local/bin"      # pipx and custom agent tools
     "$HOME/.npm-global/bin" # npm global prefix (e.g. gnhf)
+    "$HOME/fvm/default/bin" # the Flutter SDK chosen with `fvm global`
+    "$HOME/.pub-cache/bin"  # `dart pub global activate` tools (e.g. very_good_cli)
+  ] ++ lib.optionals (!isDarwin) [
+    "$HOME/Android/Sdk/cmdline-tools/latest/bin" # sdkmanager, avdmanager
+    "$HOME/Android/Sdk/platform-tools"           # adb
+    "$HOME/Android/Sdk/emulator"
   ];
 
   home.sessionVariables.DOTNET_ROOT = "$HOME/.dotnet"; # .NET SDK user install

@@ -226,7 +226,9 @@ in
       version = "4.10.0";
     in
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      # Activation runs with a minimal PATH, so use the Flutter SDK `fvm global` chose.
+      # Activation runs with a minimal PATH, so use the Flutter SDK `fvm global` chose, and give
+      # it git, which Flutter's dart wrapper calls to check the SDK.
+      export PATH="${pkgs.git}/bin:$PATH"
       dart="$HOME/fvm/default/bin/dart"
       if [ ! -x "$dart" ]; then
         echo "patrol_cli: no Flutter SDK yet (run fvm global), skipping"

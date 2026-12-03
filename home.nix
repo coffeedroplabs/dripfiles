@@ -218,6 +218,23 @@ in
   # cursor-cli only installs `cursor-agent`; upstream installer also provides `agent` alias
   home.file.".local/bin/agent".source = "${pkgs.cursor-cli}/bin/cursor-agent";
 
+  # Patrol's CLI runs the MyKitchenPal phone app's E2E tests on both platforms. It is a Dart tool
+  # with no Nix package, so it comes from pub, pinned to a version that works with the app's
+  # `patrol` package (patrol_cli 4.7+ goes with patrol 4.9+).
+  home.activation.patrolCli =
+    let
+      version = "4.10.0";
+    in
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      # Activation runs with a minimal PATH, so use the Flutter SDK `fvm global` chose.
+      dart="$HOME/fvm/default/bin/dart"
+      if [ ! -x "$dart" ]; then
+        echo "patrol_cli: no Flutter SDK yet (run fvm global), skipping"
+      elif [ "$("$dart" pub global list 2>/dev/null | sed -n 's/^patrol_cli //p')" != "${version}" ]; then
+        run "$dart" pub global activate patrol_cli ${version}
+      fi
+    '';
+
   # ~/.claude.json is Claude Code's mutable state, so it can't be a symlink; register through
   # the CLI instead, and only when the spec differs so live sessions' state isn't rewritten
   # on every switch. The profile path to uv survives uv upgrades and doesn't depend on PATH.
